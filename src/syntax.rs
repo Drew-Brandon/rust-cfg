@@ -102,14 +102,16 @@ impl fmt::Display for Symbol {
 /// Represents a disjunct of a production rule.
 /// This is mainly used to store a series of symbols or an empty string.
 pub enum Disjunct {
-    /// A series of symbols that make up a disjunct.
+    /// A series of symbols.
     Sequences(Vec<Symbol>),
-    /// An empty string that makes up a disjunct.
+    /// An empty string with no symbols/characters.
     Empty,
+    /// A null string that signifies the disjunct cannot be evaluated.
     Null
 }
 
 impl Disjunct {
+    // Todo
     pub fn get_derivative(&self, ch: char) -> Self {
         Disjunct::Empty
     }
@@ -172,6 +174,11 @@ impl ProductionRule {
     pub fn contains_empty_string(&self) -> bool {
         false
     }
+
+    // Todo
+    pub fn is_null(&self) -> bool {
+        false
+    }
 }
 
 impl clone::Clone for ProductionRule {
@@ -222,6 +229,11 @@ impl ContextFreeLanguage {
 
     // Todo
     pub fn contains_empty_string(&self) -> bool {
+        false
+    }
+
+    // Todo
+    pub fn is_null(&self) -> bool {
         false
     }
 }
