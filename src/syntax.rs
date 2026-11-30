@@ -105,7 +105,8 @@ pub enum Disjunct {
     /// A series of symbols that make up a disjunct.
     Sequences(Vec<Symbol>),
     /// An empty string that makes up a disjunct.
-    Empty
+    Empty,
+    Null
 }
 
 impl Disjunct {
@@ -118,7 +119,8 @@ impl clone::Clone for Disjunct {
     fn clone(&self) -> Self {
         match self {
             Self::Sequences(symbols) => Self::Sequences(symbols.clone()),
-            Self::Empty => Self::Empty
+            Self::Empty => Self::Empty,
+            Self::Null => Self::Null
         }
     }
 }
@@ -135,7 +137,8 @@ impl fmt::Display for Disjunct {
 
                 write!(f, "{}", display_str)
             },
-            Self::Empty => write!(f, "Empty")
+            Self::Empty => write!(f, "Empty"),
+            Self::Null => write!(f, "Null")
         }
     }
 }
