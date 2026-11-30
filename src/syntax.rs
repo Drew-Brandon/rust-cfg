@@ -56,7 +56,7 @@ impl fmt::Display for Token {
             Self::Symbol(symbol) => write!(f, "{}", symbol),
             Self::Empty => write!(f, "Empty"),
             Self::Disjunction => write!(f, "|"),
-            Self::NewLine => write!(f, "New Line"),
+            Self::NewLine => write!(f, "\\n"),
             Self::Arrow => write!(f, "->"),
             Self::End => write!(f, "End")
         }
@@ -108,6 +108,12 @@ pub enum Disjunct {
     Empty
 }
 
+impl Disjunct {
+    pub fn get_derivative(&self, ch: char) -> Self {
+        Disjunct::Empty
+    }
+}
+
 impl clone::Clone for Disjunct {
     fn clone(&self) -> Self {
         match self {
@@ -137,7 +143,7 @@ impl fmt::Display for Disjunct {
 /// Represents a production rule of a nonterminal symbol.
 pub struct ProductionRule {
     /// The nonterminal that points to the production rule.
-    pub nonterminal: char,
+    nonterminal: char,
     /// The disjuncts that make up the production rule.
     disjuncts: Vec<Disjunct>
 }
@@ -148,6 +154,20 @@ impl ProductionRule {
             nonterminal: nonterminal,
             disjuncts: disjuncts.clone()
         }
+    }
+
+    pub fn get_nonterminal(&self) -> char {
+        self.nonterminal
+    }
+
+    // Todo
+    pub fn get_derivative(&self, ch: char) -> Self {
+        ProductionRule { nonterminal: '\0', disjuncts: vec![] }
+    }
+
+    // Todo
+    pub fn contains_empty_string(&self) -> bool {
+        false
     }
 }
 
@@ -190,6 +210,16 @@ impl ContextFreeLanguage {
         ContextFreeLanguage {
             production_rules_map: production_rules_map.clone()
         }
+    }
+
+    // Todo
+    pub fn get_derivative(&self, ch: char) -> Self {
+        ContextFreeLanguage { production_rules_map: HashMap::new() }
+    }
+
+    // Todo
+    pub fn contains_empty_string(&self) -> bool {
+        false
     }
 }
 

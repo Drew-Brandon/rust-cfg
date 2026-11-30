@@ -34,18 +34,10 @@ fn main() {
     println!("foobar Disjunct: {}", foobar_disjunct);
     println!("Production Rule: {}", production_rule);
 
-    let mut tokens = lexer::lex("abSba | A").expect("this lexer example should be valid");
+    let tokens = lexer::lex("S->abSba | A\nA->aAa|a").expect("this lexer example should be valid");
     let token_strings: Vec<String> = tokens.iter().map(|token| token.to_string()).collect();
     println!("Lexer tokens: {}", token_strings.join(" "));
-    tokens.insert(0, Token::Symbol(Symbol::Nonterminal('S')));
-
-    let mut tokens2 = lexer::lex("aAa | a").expect("this lexer example should be valid");
-    let token_strings2: Vec<String> = tokens2.iter().map(|token| token.to_string()).collect();
-    println!("Lexer tokens 2: {}", token_strings2.join(" "));
-    tokens2.insert(0, Token::Symbol(Symbol::Nonterminal('A')));
-
-    tokens.push(Token::NewLine);
-    tokens.append(&mut tokens2);
+    
     match parser::parse(&tokens) {
         Ok(langauge) => println!("{}", langauge),
         Err(error) => println!("{}", error)

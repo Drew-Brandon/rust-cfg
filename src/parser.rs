@@ -72,7 +72,7 @@ impl Parser {
 
         loop {
             let production_rule = self.parse_production_rule()?;
-            production_rules_map.insert(production_rule.nonterminal, production_rule);
+            production_rules_map.insert(production_rule.get_nonterminal(), production_rule);
             
             if self.peek() == &Token::End {
                 return Ok(ContextFreeLanguage::new(&production_rules_map));
@@ -94,6 +94,8 @@ impl Parser {
         match peek_result {
             Some(ch) => {
                 self.advance();
+                self.expect(&Token::Arrow)?;
+
                 Ok(ProductionRule::new(
                     ch,
                     &self.parse_disjuncts()?
