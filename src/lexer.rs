@@ -5,26 +5,34 @@ use crate::syntax::{Symbol, Token};
 /// Converts production's rhs into tokens.
 
 /// Uppercase letters are nonterminals, lowercase letters are terminals, and
-/// '|' separates disjuncts. Whitespace is ignored.
+/// Arrows separate a production's left and right sides, '|' separates
+/// alternatives, and newlines separate production rules.
 pub fn lex(input: &str) -> Result<Vec<Token>, LexerError> {
     let mut tokens = Vec::new();
+    let mut chars = input.chars().enumerate().peekable();
 
-    //Loop through each character in the input string and convert it to a token.
-    for (index, ch) in input.chars().enumerate() {
-        let token = if ch.is_whitespace() {
+    //Loop through each character in the input string and convert it into a token.
+    while let Some((index, ch)) = chars.next() {
+        if ch == '-' && matches!(chars.peek(), Some((_, '>'))) {
+            chars.next();
+            tokens.push(Token::Arrow); 
             continue;
-        } 
-        
-        else if ch == '|' {
+        }
+
+        let token = if ch == '\n' {
+            Token::NewLine
+        } else if ch.is_whitespace() {
+            continue;
+        } else if ch == '|' {
             Token::Disjunction
         } else if ch.is_uppercase() {
             Token::Symbol(Symbol::Nonterminal(ch))
         } else if ch.is_lowercase() {
             Token::Symbol(Symbol::Terminal(ch))
         } else {
-            return Err(LexerError { //return on first invalid char 
+            return Err(LexerError {
                 character: ch,
-                position: index + 1, //1 based indexing
+                position: index + 1,
             });
         };
 
@@ -60,6 +68,34 @@ mod tests {
     use crate::syntax::{Symbol, Token};
 
     #[test]
+    fn tokenizes_multiple_production_rules() {
+        let tokens = lex("S->abSba|A\nA->aAa|a").unwrap();
+
+        assert!(matches!(
+            tokens.as_slice(),
+            [
+                Token::Symbol(Symbol::Nonterminal('S')),
+                Token::Arrow,
+                Token::Symbol(Symbol::Terminal('a')),
+                Token::Symbol(Symbol::Terminal('b')),
+                Token::Symbol(Symbol::Nonterminal('S')),
+                Token::Symbol(Symbol::Terminal('b')),
+                Token::Symbol(Symbol::Terminal('a')),
+                Token::Disjunction,
+                Token::Symbol(Symbol::Nonterminal('A')),
+                Token::NewLine,
+                Token::Symbol(Symbol::Nonterminal('A')),
+                Token::Arrow,
+                Token::Symbol(Symbol::Terminal('a')),
+                Token::Symbol(Symbol::Nonterminal('A')),
+                Token::Symbol(Symbol::Terminal('a')),
+                Token::Disjunction,
+                Token::Symbol(Symbol::Terminal('a'))
+            ]
+        ));
+    }
+
+    #[test]
     fn tokenizes_symbols_and_disjunctions() {
         let tokens = lex("aSb | f").unwrap();
 
@@ -76,8 +112,8 @@ mod tests {
     }
 
     #[test]
-    fn ignores_whitespace() {
-        let tokens = lex(" a \n S\tb ").unwrap();
+    fn ignores_whitespace_other_than_newlines() {
+        let tokens = lex(" a \t S b ").unwrap();
 
         assert!(matches!(
             tokens.as_slice(),
@@ -91,7 +127,7 @@ mod tests {
 
     #[test]
     fn reports_invalid_characters_with_position() {
-        let error = match lex("ab -> c") {
+        let error = match lex("ab - c") {
             Err(error) => error,
             Ok(_) => panic!("expected invalid input to fail"),
         };

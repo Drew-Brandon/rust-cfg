@@ -17,8 +17,9 @@ pub enum Token {
     /// Represents a new line like '\n'.
     /// This is used by the parser to seperate product rules.
     NewLine,
-    /// Represents the ending of something.
-    /// This is used by the parser to know when it should stop.
+    /// Represents a production arrow like `->`.
+    Arrow,
+    /// 
     End
 }
 
@@ -29,6 +30,7 @@ impl cmp::PartialEq for Token {
             (Self::Empty, Self::Empty) => true,
             (Self::Disjunction, Self::Disjunction) => true,
             (Self::NewLine, Self::NewLine) => true,
+            (Self::Arrow, Self::Arrow) => true,
             (Self::End, Self::End) => true,
             (_, _) => false
         }
@@ -42,6 +44,7 @@ impl clone::Clone for Token {
             Self::Empty => Self::Empty,
             Self::Disjunction => Self::Disjunction,
             Self::NewLine => Self::NewLine,
+            Self::Arrow => Self::Arrow,
             Self::End => Self::End
         }
     }
@@ -54,6 +57,7 @@ impl fmt::Display for Token {
             Self::Empty => write!(f, "Empty"),
             Self::Disjunction => write!(f, "|"),
             Self::NewLine => write!(f, "New Line"),
+            Self::Arrow => write!(f, "->"),
             Self::End => write!(f, "End")
         }
     }
