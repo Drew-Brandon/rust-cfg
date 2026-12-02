@@ -236,6 +236,11 @@ impl ContextFreeLanguage {
     pub fn is_null(&self) -> bool {
         false
     }
+
+    // Todo
+    pub fn matches(&self, string: &String) -> bool {
+        false
+    }
 }
 
 impl clone::Clone for ContextFreeLanguage {
