@@ -1,6 +1,6 @@
 use std::fmt;
 use std::clone;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::cmp;
 
 /// Represents a single piece of some disjunct.
@@ -101,7 +101,7 @@ impl fmt::Display for Symbol {
 
 /// Represents a disjunct of a production rule.
 /// This is mainly used to store a series of symbols or an empty string.
-#[derive(ParticleEq)]
+#[derive(PartialEq)]
 pub enum Disjunct {
     /// A series of symbols.
     Sequences(Vec<Symbol>),
@@ -265,6 +265,7 @@ impl fmt::Display for ProductionRule {
 
 /// Represents a context free language that can be matched with strings.
 pub struct ContextFreeLanguage {
+    start_symbol: char,
     /// The hashmap of production rules in which the keys are nonterminals
     /// that points to its correlated value which is a production rule.
     production_rules_map: HashMap<char, ProductionRule>
@@ -273,6 +274,7 @@ pub struct ContextFreeLanguage {
 impl ContextFreeLanguage {
     pub fn new(production_rules_map: &HashMap<char, ProductionRule>) -> Self {
         ContextFreeLanguage {
+            start_symbol: 'S',
             production_rules_map: production_rules_map.clone()
         }
     }
@@ -368,7 +370,12 @@ impl ContextFreeLanguage {
             }
         }
     }
-
+    
+    fn allocate_fresh_nonterminal(used_chars: &mut HashSet<char>) -> char {
+    ('\u{E000}'..='\u{F8FF}')
+        .find(|symbol| used_chars.insert(*symbol))
+        .expect("Ran out of nonterminal symbols")
+    }
     /// Computes or retrieves the derivative production rule for a given nonterminal `nt`.
     fn derive_nonterminal(
         &self,
@@ -419,11 +426,8 @@ impl ContextFreeLanguage {
     }
 
     pub fn get_derivative(&self, ch: char) -> Self {
-        let start_symbol = 'S';
-        if !self.production_rules_map.contains_key(&start_symbol) {
-            return ContextFreeLanguage {
-                production_rules_map: HashMap::new(),
-            };
+        if !self.production_rules_map.contains_key(&self.start_symbol) {
+            return Self::new(&HashMap::new());
         }
 
         let nullable = self.get_nullable_nonterminals();
@@ -431,49 +435,29 @@ impl ContextFreeLanguage {
         let mut used_chars: HashSet<char> = self.production_rules_map.keys().cloned().collect();
         let mut deriv_map: HashMap<char, char> = HashMap::new();
 
-        // Map 'S' -> 'S' directly so the start symbol remains 'S' in the derived language
-        deriv_map.insert(start_symbol, start_symbol);
-
-        let mut start_disjuncts = Vec::new();
-        if let Some(start_rule) = self.production_rules_map.get(&start_symbol) {
-            for disjunct in &start_rule.disjuncts {
-                let d_list = self.derive_disjunct(
-                    disjunct,
-                    ch,
-                    &nullable,
-                    &mut deriv_map,
-                    &mut used_chars,
-                    &mut new_rules,
-                );
-                for d in d_list {
-                    if d != Disjunct::Null && !start_disjuncts.contains(&d) {
-                        start_disjuncts.push(d);
-                    }
-                }
-            }
-        }
-
-        if start_disjuncts.is_empty() {
-            start_disjuncts.push(Disjunct::Null);
-        }
-
-        new_rules.insert(
-            start_symbol,
-            ProductionRule::new(start_symbol, &start_disjuncts),
+        // Keep the existing start rule for recursive references in the derivative.
+        let start_symbol = self.derive_nonterminal(
+            self.start_symbol,
+            ch,
+            &nullable,
+            &mut deriv_map,
+            &mut used_chars,
+            &mut new_rules,
         );
 
         ContextFreeLanguage {
+            start_symbol,
             production_rules_map: new_rules,
         }
     }
 
     pub fn contains_empty_string(&self) -> bool {
         let nullable = self.get_nullable_nonterminals();
-        nullable.contains(&'S')
+        nullable.contains(&self.start_symbol)
     }
 
     pub fn is_null(&self) -> bool {
-        match self.production_rules_map.get(&'S') {
+        match self.production_rules_map.get(&self.start_symbol) {
             None => true,
             Some(start_rule) => start_rule.is_null(),
         }
@@ -496,6 +480,7 @@ impl ContextFreeLanguage {
 impl clone::Clone for ContextFreeLanguage {
     fn clone(&self) -> Self {
         ContextFreeLanguage {
+            start_symbol: self.start_symbol,
             production_rules_map: self.production_rules_map.clone()
         }
     }
@@ -510,5 +495,21 @@ impl fmt::Display for ContextFreeLanguage {
         }
 
         write!(f, "{}", display_string)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{lexer, parser};
+
+    #[test]
+    fn matches_recursive_references_to_the_start_rule() {
+        let tokens = lexer::lex("S->aSb|ab").unwrap();
+        let language = parser::parse(&tokens).unwrap_or_else(|error| panic!("{error}"));
+
+        for candidate in ["ab", "aabb", "aaabbb"] {
+            assert!(language.matches(&candidate.to_owned()), "rejected {candidate}");
+        }
+        assert!(!language.matches(&String::from("abb")));
     }
 }

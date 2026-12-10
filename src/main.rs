@@ -1,45 +1,55 @@
-#[path = "./syntax.rs"]
-mod syntax;
-#[path = "./lexer.rs"]
-mod lexer;
-#[path = "./parser.rs"]
+﻿mod lexer;
 mod parser;
-use syntax::*;
+mod syntax;
 
-fn main() {
-    let nonterminal = Symbol::Nonterminal('S');
-    let terminal = Symbol::Terminal('f');
-    
-    let ab_disjunct = Disjunct::Sequences(
-    vec![
-        Symbol::Terminal('a'),
-        Symbol::Terminal('b'),
-        Symbol::Nonterminal('S'),
-        Symbol::Terminal('b'),
-        Symbol::Terminal('a')
-    ]);
-    
-    let foobar_disjunct = Disjunct::Sequences(vec![terminal.clone()]);
-    let production_rule = ProductionRule::new(
-        'S',
-        &vec![
-            ab_disjunct.clone(),
-            foobar_disjunct.clone()
-        ]
-    );
+use std::io::{self, BufRead};
+use std::process::ExitCode;
 
-    println!("Nonterminal: {}", nonterminal);
-    println!("Terminal: {}", terminal);
-    println!("ab Disjunct: {}", ab_disjunct);
-    println!("foobar Disjunct: {}", foobar_disjunct);
-    println!("Production Rule: {}", production_rule);
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
-    let tokens = lexer::lex("S->abSba | A\nA->aAa|a").expect("this lexer example should be valid");
-    let token_strings: Vec<String> = tokens.iter().map(|token| token.to_string()).collect();
-    println!("Lexer tokens: {}", token_strings.join(" "));
-    
-    match parser::parse(&tokens) {
-        Ok(langauge) => println!("{}", langauge),
-        Err(error) => println!("{}", error)
-    };
+fn run() -> Result<(), String> {
+    let stdin = io::stdin();
+    let mut lines = stdin.lock().lines();
+    let mut input = String::new();
+
+    eprintln!("Enter one production rule per line (e.g. S->aSb|ab). Submit with an empty line.");
+
+    for line in lines.by_ref() {
+        let line = line.unwrap();
+
+        if line.trim().is_empty() {
+            break;
+        }
+
+        input.push_str(&line);
+        input.push('\n');
+    }
+
+    let input = input.trim();
+
+    let tokens = lexer::lex(input).map_err(|error| format!("Lexer error: {error}"))?;
+    let grammar = parser::parse(&tokens).map_err(|error| format!("Parser error: {error}"))?;
+
+    eprintln!("Enter the string to check.");
+
+    for line in lines {
+
+        let candidate = line.unwrap();
+
+        if grammar.matches(&candidate) {
+        println!("{candidate:?} belongs to the language.");
+        } else {
+        println!("{candidate:?} does not belong to the language.");
+        }
+    }
+
+    Ok(())
 }
