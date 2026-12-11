@@ -25,6 +25,8 @@ pub fn lex(input: &str) -> Result<Vec<Token>, LexerError> {
             continue;
         } else if ch == '|' {
             Token::Disjunction
+        } else if ch == '_' {
+            Token::Empty
         } else if ch.is_uppercase() {
             Token::Symbol(Symbol::Nonterminal(ch))
         } else if ch.is_lowercase() {

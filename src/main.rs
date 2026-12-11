@@ -15,12 +15,13 @@ fn main() -> ExitCode {
     }
 }
 
+/// Runs the system that allows users to enter in and test context free languages.
 fn run() -> Result<(), String> {
     let stdin = io::stdin();
     let mut lines = stdin.lock().lines();
     let mut input = String::new();
 
-    eprintln!("Enter one production rule per line (e.g. S->aSb|ab). Submit with an empty line.");
+    eprintln!("Enter one production rule per line (e.g. S->aSb|ab). Submit with an empty line. You can also use \'_\' to represent empty strings.");
 
     for line in lines.by_ref() {
         let line = line.unwrap();

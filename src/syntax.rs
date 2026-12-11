@@ -19,7 +19,7 @@ pub enum Token {
     NewLine,
     /// Represents a production arrow like `->`.
     Arrow,
-    /// 
+    /// Represents the end of a lexxed text.
     End
 }
 
@@ -115,7 +115,8 @@ impl Disjunct {
     /// Computes the derivative of a single disjunct with respect to `ch`.
     /// Note: For leading nonterminals, `ContextFreeLanguage::get_derivative` handles
     /// full grammar expansion; this handles direct terminal/empty/null reductions.
-    pub fn get_derivative(&self, ch: char) -> Self {
+    /// Commented out as it's not used.
+    /*pub fn get_derivative(&self, ch: char) -> Self {
         match self {
             Disjunct::Empty | Disjunct::Null => Disjunct::Null,
             Disjunct::Sequences(symbols) => {
@@ -139,7 +140,7 @@ impl Disjunct {
                 }
             }
         }
-    }
+    }*/
 
     /// Helper to check if this disjunct is nullable given a set of known nullable nonterminals.
     fn is_nullable(&self, nullable_nts: &HashSet<char>) -> bool {
@@ -191,6 +192,7 @@ pub struct ProductionRule {
 }
 
 impl ProductionRule {
+    /// Creates a new production rule.
     pub fn new(nonterminal: char, disjuncts: &Vec<Disjunct>) -> Self {
         ProductionRule {
             nonterminal: nonterminal,
@@ -198,11 +200,13 @@ impl ProductionRule {
         }
     }
 
+    /// Gets the nonterminal affilated with the rule.
     pub fn get_nonterminal(&self) -> char {
         self.nonterminal
     }
 
-    // Todo
+    // Unused
+    /*
     pub fn get_derivative(&self, ch: char) -> Self {
         let mut derived_disjuncts = Vec::new();
 
@@ -222,15 +226,18 @@ impl ProductionRule {
             disjuncts: derived_disjuncts,
         }
     }
+    */
 
-    pub fn contains_empty_string(&self) -> bool {
+    // Unused
+    /*pub fn contains_empty_string(&self) -> bool {
         self.disjuncts.iter().any(|d| match d {
             Disjunct::Empty => true,
             Disjunct::Sequences(syms) => syms.is_empty(),
             Disjunct::Null => false,
         })
-    }
-
+    }*/
+    
+    /// Determines whether or not this production rule is null.
     pub fn is_null(&self) -> bool {
         self.disjuncts.is_empty() || self.disjuncts.iter().all(|d| *d == Disjunct::Null)
     }
@@ -265,6 +272,7 @@ impl fmt::Display for ProductionRule {
 
 /// Represents a context free language that can be matched with strings.
 pub struct ContextFreeLanguage {
+    /// The starting symbol/nonterminal for the language.
     start_symbol: char,
     /// The hashmap of production rules in which the keys are nonterminals
     /// that points to its correlated value which is a production rule.
@@ -272,6 +280,7 @@ pub struct ContextFreeLanguage {
 }
 
 impl ContextFreeLanguage {
+    /// Creates a new context free language.
     pub fn new(production_rules_map: &HashMap<char, ProductionRule>) -> Self {
         ContextFreeLanguage {
             start_symbol: 'S',
@@ -371,11 +380,13 @@ impl ContextFreeLanguage {
         }
     }
     
+    /// Create a new nonterminal for the language.
     fn allocate_fresh_nonterminal(used_chars: &mut HashSet<char>) -> char {
     ('\u{E000}'..='\u{F8FF}')
         .find(|symbol| used_chars.insert(*symbol))
         .expect("Ran out of nonterminal symbols")
     }
+
     /// Computes or retrieves the derivative production rule for a given nonterminal `nt`.
     fn derive_nonterminal(
         &self,
@@ -425,6 +436,7 @@ impl ContextFreeLanguage {
         derived_nt
     }
 
+    /// Gets the derivative of this language in relation to the given character.
     pub fn get_derivative(&self, ch: char) -> Self {
         if !self.production_rules_map.contains_key(&self.start_symbol) {
             return Self::new(&HashMap::new());
@@ -451,11 +463,13 @@ impl ContextFreeLanguage {
         }
     }
 
+    /// Determines whether or not this language contains/accepts an empty string.
     pub fn contains_empty_string(&self) -> bool {
         let nullable = self.get_nullable_nonterminals();
         nullable.contains(&self.start_symbol)
     }
 
+    /// Determines if this language is null or not.
     pub fn is_null(&self) -> bool {
         match self.production_rules_map.get(&self.start_symbol) {
             None => true,
@@ -463,6 +477,7 @@ impl ContextFreeLanguage {
         }
     }
 
+    /// Determines if the given string is within this language.
     pub fn matches(&self, string: &String) -> bool {
         let mut current_lang = self.clone();
 
